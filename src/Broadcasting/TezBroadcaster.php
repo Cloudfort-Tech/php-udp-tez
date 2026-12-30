@@ -136,7 +136,7 @@ class TezBroadcaster extends Broadcaster
                 throw new InvalidArgumentException('Broadcast channel must be a string or an object with a name property.');
             }
             Protocol::channel($name);
-            $channelNames[] = $name;
+            $channelNames[$name] = $name;
         }
 
         // --- validate event ---
@@ -169,7 +169,11 @@ class TezBroadcaster extends Broadcaster
             }
         }
 
-        $this->client->publish($channelNames, $event, $payload, $socketId);
+        // One request takes a limited number of channels.
+        $chunks = array_chunk(array_values($channelNames), Protocol::MAX_CHANNELS) ?: [[]];
+        foreach ($chunks as $chunk) {
+            $this->client->publish($chunk, $event, $payload, $socketId);
+        }
     }
 
     /**

@@ -226,12 +226,15 @@ final class TezClientTest extends TestCase
     public function testTransportFailureIsNotRetried(): void
     {
         $this->mock->append(new ConnectException('Timed out', new Request('POST', 'https://tez.example')));
-        $this->expectException(ConnectException::class);
         try {
             $this->client()->publish(['a'], 'event');
-        } finally {
-            self::assertCount(1, $this->history);
+            self::fail('Expected a TezException.');
+        } catch (TezException $e) {
+            self::assertSame('connection_failed', $e->errorCode);
+            self::assertSame(0, $e->statusCode);
+            self::assertInstanceOf(ConnectException::class, $e->getPrevious());
         }
+        self::assertCount(1, $this->history);
     }
 
     public function testDefaultNonceHasFresh128BitsOfLowercaseHex(): void
@@ -286,12 +289,12 @@ final class TezClientTest extends TestCase
         self::assertSame($presence['channel'], $payload['channel']);
         self::assertSame($presence['user_id'], $payload['user_id']);
         self::assertSame($presence['user_info'], $payload['user_info']);
-        self::assertSame(1700000060, $payload['exp']);
-        self::assertGreaterThan(1700000059, $payload['exp']);
-        self::assertLessThanOrEqual(1700000060, $payload['exp']);
+        self::assertSame(1700000030, $payload['exp']);
+        self::assertGreaterThan(1700000029, $payload['exp']);
+        self::assertLessThanOrEqual(1700000030, $payload['exp']);
         self::assertTrue($this->signatureMatches($encoded, $signature));
         foreach (['v' => 2, 'api_key' => 'other-key', 'socket_id' => '550e8400-e29b-41d4-a716-446655440002',
-            'channel' => 'presence-other', 'exp' => 1700000061, 'user_id' => 'forged', 'user_info' => ['admin' => true]] as $claim => $value) {
+            'channel' => 'presence-other', 'exp' => 1700000031, 'user_id' => 'forged', 'user_info' => ['admin' => true]] as $claim => $value) {
             $tampered = $payload;
             $tampered[$claim] = $value;
             $encodedTampered = rtrim(strtr(base64_encode(json_encode($tampered)), '+/', '-_'), '=');
