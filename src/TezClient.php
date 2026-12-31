@@ -7,8 +7,7 @@ namespace Cloudfort\Tez;
 use Cloudfort\Tez\Exceptions\TezException;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
-use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\GuzzleException;
 use InvalidArgumentException;
 
 final class TezClient
@@ -51,6 +50,8 @@ final class TezClient
      * Publish an event to one or more channels.
      *
      * @param list<string> $channels
+     *
+     * @throws TezException when the server refuses the event or cannot be reached
      */
     public function publish(array $channels, string $event, mixed $data = null, ?string $excludeSocketId = null): array
     {
@@ -102,8 +103,8 @@ final class TezClient
                 'timeout' => 10,
                 'connect_timeout' => 3,
             ]);
-        } catch (ConnectException $e) {
-            throw $e;
+        } catch (GuzzleException $e) {
+            throw new TezException('Could not reach the Tez server: '.$e->getMessage(), 0, 'connection_failed', $e);
         }
 
         $status = $response->getStatusCode();

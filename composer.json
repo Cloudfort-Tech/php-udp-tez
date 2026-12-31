@@ -25,6 +25,9 @@
             "Cloudfort\\Tez\\Tests\\": "tests/"
         }
     },
+    "scripts": {
+        "test": "phpunit"
+    },
     "extra": {
         "laravel": {
             "providers": [

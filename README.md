@@ -254,17 +254,17 @@ The array is sent as `user_info` in the subscription grant. It must not exceed 1
 
 | Constant | Value | Description |
 |---|---|---|
-| `Protocol::MAX_CHANNELS` | 16 | Max channels per publish call |
+| `Protocol::MAX_CHANNELS` | 16 | Max channels per publish call (Laravel broadcasts to more are split into several calls) |
 | `Protocol::MAX_BODY_BYTES` | 65,536 | Max request body size |
 | `Protocol::MAX_USER_INFO_BYTES` | 1,024 | Max user info payload for presence |
-| `Protocol::GRANT_TTL` | 60s | Subscription grant time-to-live |
+| `Protocol::GRANT_TTL` | 30s | Subscription grant time-to-live (the server accepts at most 60s, so clocks may differ by up to 30s) |
 | `Protocol::PUBLISH_PATH` | `/v1/channels/events` | API publish endpoint |
 
 ---
 
 ## Error Handling
 
-All server errors throw `Cloudfort\Tez\Exceptions\TezException`:
+Server errors and connection failures throw `Cloudfort\Tez\Exceptions\TezException`:
 
 ```php
 use Cloudfort\Tez\Exceptions\TezException;
@@ -273,8 +273,9 @@ try {
     $client->publish(['orders'], 'order.created', ['id' => 1]);
 } catch (TezException $e) {
     echo $e->getMessage();     // Human-readable error
-    echo $e->statusCode;       // HTTP status code (e.g. 401, 403, 422)
-    echo $e->errorCode;        // Machine-readable code (e.g. 'invalid_signature')
+    echo $e->statusCode;       // HTTP status code (e.g. 401, 403, 422), 0 if the server was not reached
+    echo $e->errorCode;        // Machine-readable code (e.g. 'invalid_signature', 'connection_failed')
+    echo $e->getPrevious();    // The Guzzle exception behind a connection failure
 }
 ```
 

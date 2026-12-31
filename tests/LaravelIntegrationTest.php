@@ -193,8 +193,8 @@ final class LaravelIntegrationTest extends TestCase
         $payload = $this->claims($broadcaster->auth($request));
         self::assertSame('private-orders.8', $payload['channel']);
         self::assertSame(self::SOCKET, $payload['socket_id']);
-        self::assertGreaterThanOrEqual($before + 60, $payload['exp']);
-        self::assertLessThanOrEqual(time() + 60, $payload['exp']);
+        self::assertGreaterThanOrEqual($before + 30, $payload['exp']);
+        self::assertLessThanOrEqual(time() + 30, $payload['exp']);
         self::assertArrayNotHasKey('user_id', $payload);
         self::assertSame('private-orders.8', $request->input('channel_name'));
     }
@@ -387,6 +387,16 @@ final class LaravelIntegrationTest extends TestCase
         self::assertCount(1, $this->history);
         self::assertSame('order.updated', $this->published()['event']);
         self::assertArrayNotHasKey('exclude_socket_id', $this->published());
+    }
+
+    public function testManyChannelsAreSentInSeveralRequestsWithoutDuplicates(): void
+    {
+        $this->accept();
+        $this->accept();
+        $channels = array_map(static fn (int $i): string => 'room.'.$i, range(1, 20));
+        $this->broadcaster()->broadcast([...$channels, 'room.1'], 'event', []);
+        self::assertCount(2, $this->history);
+        self::assertSame($channels, [...$this->published(0)['channels'], ...$this->published(1)['channels']]);
     }
 
     public function testQueueFailuresSurfaceWithoutSdkRetries(): void

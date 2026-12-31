@@ -11,7 +11,11 @@ use JsonException;
 final class Protocol
 {
     public const PUBLISH_PATH = '/v1/channels/events';
-    public const GRANT_TTL = 60;
+    /**
+     * Seconds. The server refuses grants that expire more than 60 s ahead, so
+     * this leaves room for a clock running up to 30 s fast.
+     */
+    public const GRANT_TTL = 30;
     public const MAX_BODY_BYTES = 65536;
     public const MAX_CHANNELS = 16;
     public const MAX_USER_INFO_BYTES = 1024;
